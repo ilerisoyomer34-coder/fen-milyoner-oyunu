@@ -84,6 +84,7 @@ svg.i{width:1.3em;height:1.3em;fill:none;stroke:currentColor;stroke-width:2.2;st
     <div class="sign" aria-hidden="true"><div class="tiles" id="tiles"></div><div class="cap" id="cap"></div></div>
     <div class="row"><button class="btn main" id="go">Yarışmayı başlat</button><button class="btn" id="resume" hidden></button></div>
     <div class="row">
+      <button class="btn konu" id="bKonu"></button>
       <button class="btn" id="bClass"></button>
       <button class="btn" id="bBoard">Sıralama</button>
       <button class="btn" id="bHelp">Nasıl oynanır?</button>
@@ -105,6 +106,7 @@ svg.i{width:1.3em;height:1.3em;fill:none;stroke:currentColor;stroke-width:2.2;st
 .chips{display:flex;flex-wrap:wrap;gap:.5em;max-height:38vh;overflow:auto;margin:1em 0;padding:4px}
 .chip{min-height:46px;padding:.25em 1em;border-radius:2em;background:#082850;border:2px solid #4169a3;font-weight:700}
 .chip.sel{background:var(--hot);color:var(--ink);border-color:#ffffff}.chip.done{opacity:.5;text-decoration:line-through}
+.konu{max-width:100%;border-radius:1.6em;background:linear-gradient(180deg,#093161,#04152e) padding-box,var(--br) border-box}
 .note{color:var(--soft);margin:.8em 0}
 .end{display:flex;flex-wrap:wrap;gap:.7em;justify-content:flex-end;margin-top:1.2em}
 @media(max-width:899px),(max-aspect-ratio:1/1){.duo{flex-direction:column;justify-content:flex-start}.duo .sd{flex-direction:row;width:100%}.duo .slot{width:110px;height:110px}.duo .bub{flex:1}.duo .bub::after{display:none}}
@@ -114,6 +116,7 @@ svg.i{width:1.3em;height:1.3em;fill:none;stroke:currentColor;stroke-width:2.2;st
     <h2>Tahtaya kim çıkıyor?</h2>
     <input class="field" id="nm" maxlength="28" autocomplete="off" placeholder="Yarışmacının adı" aria-label="Yarışmacının adı">
     <div class="chips" id="chips"></div>
+    <button class="btn konu" id="wKonu"></button>
     <p class="note" id="whoNote"></p>
     <div class="end"><button class="btn home">Ana ekran</button><button class="btn" id="rnd">Rastgele seç</button><button class="btn main" id="goGame">Sahneye çık</button></div>
   </div>
@@ -4357,7 +4360,7 @@ const pick=a=>a[Math.random()*a.length|0],tier=l=>l<=4?0:l<=8?1:2;
 const shuf=a=>{for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const KEY='matematik-milyoneri';
 const newClass=n=>({name:n,students:[],played:[],board:[],used:[]});
-let D={v:1,cur:0,classes:[newClass('Sınıfım')],vol:.7,music:true,hq:false,timer:true,game:null};
+let D={v:1,cur:0,classes:[newClass('Sınıfım')],vol:.7,music:true,hq:false,timer:true,game:null,konu:[]};
 const load=d=>{if(d&&d.classes&&d.classes.length)D=Object.assign(D,d)};
 try{load(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
@@ -4576,9 +4579,17 @@ const later=(fn,ms)=>{const r=run;setTimeout(()=>{if(r===run)fn()},ms)};
 function show(id){run++;clearInterval(clk);closeModal();hush();point(null);Tini.look(null);Tini.mood('');document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));$(id).scrollTop=0;if(id!=='game'){Stage.mood('');A.stop(.3)}if(id==='home'){home();later(()=>{Tini.wave(3);say($('hBub'),D.game?'Tekrar merhaba! '+D.game.name+' yarışmaya kaldığı yerden devam edebilir.':'Merhaba, ben Tını! Takıldığında ipucu verir, her cevabı anlatırım. Hazırsan başlayalım!')},500)}}
 function home(){
   const c=C();$('bClass').textContent='Sınıf: '+c.name;
-  const p=pool();$('facts').textContent=p.length+' soru hazır. '+(p.length-c.used.filter(i=>i<p.length).length)+' tanesi bu sınıfa henüz sorulmadı.';
+  const p=secili();$('facts').textContent=(D.konu.length?'Seçtiğin konuda ':'')+p.length+' soru hazır. '+p.filter(i=>!c.used.includes(i)).length+' tanesi bu sınıfa henüz sorulmadı.'+(p.length<12?' Eksik sorular öbür konulardan gelir.':'');konuAdi();
   $('resume').hidden=!D.game;if(D.game)$('resume').textContent='Devam et: '+D.game.name+', '+D.game.lv+'. soru'}
 function pool(){return BANK}
+
+/* konu seçimi: boş liste bütün konular demektir */
+const KON=Object.keys(EV),konuVar=i=>!D.konu.length||D.konu.includes(String(BANK[i][1]));
+function secili(){return pool().map((_,i)=>i).filter(konuVar)}
+function konuAdi(){const t='Konu: '+(!D.konu.length?'Hepsi':D.konu.length===1?EV[D.konu[0]]:D.konu.length+' konu seçili');$('bKonu').textContent=$('wKonu').textContent=t}
+function konuBox(){const n=k=>pool().filter(x=>String(x[1])===k).length,all=!D.konu.length,s=secili().length;
+  modal('<h2>Konu seç</h2><p>Yarışma yalnız seçtiğin konulardan sorar. Birden çok konu seçebilirsin.</p><div class="chips" id="kC" style="max-height:none"><button class="chip'+(all?' sel':'')+'" data-k="" aria-pressed="'+all+'">Hepsi</button>'+KON.map(k=>'<button class="chip'+(D.konu.includes(k)?' sel':'')+'" data-k="'+k+'" aria-pressed="'+D.konu.includes(k)+'">'+EV[k]+' ('+n(k)+')</button>').join('')+'</div><p class="note">'+(s<12?'Bu seçimde '+s+' soru var. Bir yarışma 12 soru ister, eksikler öbür konulardan gelir.':s<36&&!all?'Bu seçimde '+s+' soru var. Birkaç yarışmacıdan sonra sorular yeniden gelir.':'Bu seçimde '+s+' soru var.')+'</p><div class="end"><button class="btn main" id="mOk">Tamam</button></div>',home);
+  $('kC').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const k=b.dataset.k;D.konu=!k?[]:D.konu.includes(k)?D.konu.filter(x=>x!==k):D.konu.concat(k);if(D.konu.length===KON.length)D.konu=[];save();A.init();A.play('sel');onClose=null;konuBox()};$('mOk').onclick=closeModal}
 
 /* ana ekran tabelası: her karede bir bilgi, son taş en sonda açılır */
 const FACTS=[
@@ -4602,7 +4613,7 @@ function closeModal(){if(!$('modal').classList.contains('on'))return;$('modal').
 function confirmBox(t,p,yes,fn,close){modal('<h2>'+t+'</h2><p>'+p+'</p><div class="end"><button class="btn" id="mNo">Vazgeç</button><button class="btn main" id="mYes">'+yes+'</button></div>',close);$('mNo').onclick=closeModal;$('mYes').onclick=()=>{onClose=null;closeModal();fn()}}
 
 /* yarışmacı seçimi */
-function who(){show('who');$('nm').value='';chips();$('whoNote').textContent=C().students.length?'Üstü çizili öğrenciler bu turda oynadı.':'Sınıf listesini bir kez girersen isimler burada düğme olarak çıkar: Ana ekran, Sınıf.';$('rnd').hidden=!C().students.length;later(()=>say($('wBub'),C().students.length?'Sıra kimde? Adına dokun ya da seçimi bana bırak.':'Sıra kimde? Adını yaz, birlikte sahneye çıkalım.'),350)}
+function who(){show('who');konuAdi();$('nm').value='';chips();$('whoNote').textContent=C().students.length?'Üstü çizili öğrenciler bu turda oynadı.':'Sınıf listesini bir kez girersen isimler burada düğme olarak çıkar: Ana ekran, Sınıf.';$('rnd').hidden=!C().students.length;later(()=>say($('wBub'),C().students.length?'Sıra kimde? Adına dokun ya da seçimi bana bırak.':'Sıra kimde? Adını yaz, birlikte sahneye çıkalım.'),350)}
 function chips(){const c=C();$('chips').innerHTML=c.students.map((s,i)=>'<button class="chip'+(c.played.includes(s)?' done':'')+(s===$('nm').value?' sel':'')+'" data-i="'+i+'">'+esc(s)+'</button>').join('')}
 $('chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;$('nm').value=C().students[b.dataset.i];chips()};
 $('nm').oninput=chips;$('nm').onkeydown=e=>{if(e.key==='Enter')start()};
@@ -4612,7 +4623,12 @@ function start(){A.init();const c=C(),n=$('nm').value.trim()||'Yarışmacı '+(c
   G={name:n,lv:1,half:0,poll:0,friend:0,double:0,hint:3,log:[],q:null,right:0};A.play('intro');show('game');ask(true)}
 
 /* soru seçimi: sorulmamış, basamağa uygun, art arda aynı tema gelmeyecek biçimde */
-function choose(l){const c=C(),p=pool(),ids=p.map((_,i)=>i),past=G.log.map(x=>x.id),fresh=i=>!c.used.includes(i)&&!past.includes(i);
+function konudan(l){ // seçili konudan soru: önce aynı basamak, sonra aynı zorluk, en son en yakın basamak
+  const c=C(),p=pool(),past=G.log.map(x=>x.id),a=secili().filter(i=>!past.includes(i)),yeni=i=>!c.used.includes(i),T=i=>tier(p[i][0])===tier(l);if(!a.length)return null;
+  let b=a.filter(i=>p[i][0]===l&&yeni(i)),re=false;if(!b.length)b=a.filter(i=>T(i)&&yeni(i));if(!b.length){b=a.filter(T);re=b.length>0}
+  if(!b.length){if(a.length<13-l)return null;const f=i=>Math.abs(p[i][0]-l)+(yeni(i)?0:.5),m=Math.min(...a.map(f));b=a.filter(i=>f(i)===m);re=!yeni(b[0])}
+  if(re)c.used=c.used.filter(i=>!b.includes(i));const son=G.log.length?BANK[G.log[G.log.length-1].id][1]:null,s=b.filter(i=>BANK[i][1]!==son),id=pick(s.length?s:b);c.used.push(id);return{id,perm:re?shuf([0,1,2,3]):[0,1,2,3],gone:[],votes:null}}
+function choose(l){if(D.konu.length){const k=konudan(l);if(k)return k}const c=C(),p=pool(),ids=p.map((_,i)=>i),past=G.log.map(x=>x.id),fresh=i=>!c.used.includes(i)&&!past.includes(i);
   let a=ids.filter(i=>p[i][0]===l&&fresh(i)),re=false;
   if(!a.length)a=ids.filter(i=>tier(p[i][0])===tier(l)&&fresh(i));
   if(!a.length){re=true;c.used=c.used.filter(i=>!p[i]||p[i][0]!==l);a=ids.filter(i=>p[i][0]===l&&!past.includes(i))}
@@ -4734,7 +4750,7 @@ if(window.claude&&claude.use)claude.use('downloads').then(d=>{if(d){save2=o=>d.s
 else if(window.top===window){save2=o=>{const a=document.createElement('a');a.href=URL.createObjectURL(o.data);a.download=o.filename;a.click()};$('cSave').hidden=false}
 
 /* pencereler */
-$('bHelp').onclick=()=>modal('<h2>Nasıl oynanır?</h2><ol class="steps"><li>Öğrenciler sırayla tahtaya çıkar. Her yarışmacı sıfırdan başlar ve yeni sorularla oynar.</li><li>12 soruyu bilen 1 milyon puana ulaşır. Puanlar toplanmaz, çıkılan basamağın puanı geçerlidir.</li><li>4. ve 8. soru barajdır. Yanlış cevapta veya süre dolunca son baraj puanı kalır. İlk barajdan önce puan sıfırdır.</li><li>Süre ilk 4 soruda 30, sonraki 4 soruda 45, son 4 soruda 60 saniyedir.</li><li>Dört joker birer kez kullanılır. Yarı yarıya iki yanlış şıkkı eler. Telefon ile bir arkadaşınla 30 saniye konuşursun. Seyirci jokerinde sanal salon oy verir ve yüzdeler ekrana gelir. Seyirci zor sorularda yanılabilir. Joker penceresi açıkken süre durur.</li><li>Çift cevap jokeri ikinci barajdan sonra açılır ve iki cevap hakkı verir. Kullanınca o soruda çekilemez, başka joker kullanamazsın.</li><li>Tını her yarışmacıya 3 ipucu verir. İpucunu anlatırken süre durur. Her cevaptan sonra doğrusunu ve nedenini baloncukta anlatır.</li><li>Cevap vermeden çekilen, son bildiği sorunun puanını alır.</li></ol><p class="note">Klavye: A, B, C, D seçer. Enter onaylar. Boşluk süreyi durdurur. M sesi, F tam ekranı açıp kapatır.</p><div class="end"><button class="btn main" id="mOk">Anladım</button></div>'),$('bHelp').addEventListener('click',()=>$('mOk').onclick=closeModal);
+$('bHelp').onclick=()=>modal('<h2>Nasıl oynanır?</h2><ol class="steps"><li>Başlamadan önce Konu düğmesinden hangi konuların sorulacağını seçebilirsin. Seçim saklanır.</li><li>Öğrenciler sırayla tahtaya çıkar. Her yarışmacı sıfırdan başlar ve yeni sorularla oynar.</li><li>12 soruyu bilen 1 milyon puana ulaşır. Puanlar toplanmaz, çıkılan basamağın puanı geçerlidir.</li><li>4. ve 8. soru barajdır. Yanlış cevapta veya süre dolunca son baraj puanı kalır. İlk barajdan önce puan sıfırdır.</li><li>Süre ilk 4 soruda 30, sonraki 4 soruda 45, son 4 soruda 60 saniyedir.</li><li>Dört joker birer kez kullanılır. Yarı yarıya iki yanlış şıkkı eler. Telefon ile bir arkadaşınla 30 saniye konuşursun. Seyirci jokerinde sanal salon oy verir ve yüzdeler ekrana gelir. Seyirci zor sorularda yanılabilir. Joker penceresi açıkken süre durur.</li><li>Çift cevap jokeri ikinci barajdan sonra açılır ve iki cevap hakkı verir. Kullanınca o soruda çekilemez, başka joker kullanamazsın.</li><li>Tını her yarışmacıya 3 ipucu verir. İpucunu anlatırken süre durur. Her cevaptan sonra doğrusunu ve nedenini baloncukta anlatır.</li><li>Cevap vermeden çekilen, son bildiği sorunun puanını alır.</li></ol><p class="note">Klavye: A, B, C, D seçer. Enter onaylar. Boşluk süreyi durdurur. M sesi, F tam ekranı açıp kapatır.</p><div class="end"><button class="btn main" id="mOk">Anladım</button></div>'),$('bHelp').addEventListener('click',()=>$('mOk').onclick=closeModal);
 function settings(){const c=C(),n=pool().length,u=c.used.filter(i=>i<n).length,sw=(k,a,b)=>'<button class="btn" data-k="'+k+'">'+(D[k]?a:b)+'</button>';
   modal('<h2>Ayarlar</h2><div class="set"><span id="vl">Ses düzeyi</span><input type="range" id="vol" min="0" max="1" step=".05" aria-labelledby="vl" value="'+D.vol+'"></div><div class="set"><span>Gerilim müziği</span>'+sw('music','Açık','Kapalı')+'</div><div class="set"><span>Görüntü kalitesi</span>'+sw('hq','En yüksek, 4K','Otomatik')+'</div><div class="set"><span>Geri sayım (30, 45, 60 saniye)</span>'+sw('timer','Açık','Kapalı')+'</div><div class="set"><span>'+esc(c.name)+' sınıfına sorulan: '+u+' / '+n+'</span><button class="btn" id="mRes">Baştan karıştır</button></div><div class="end"><button class="btn main" id="mOk">Tamam</button></div>',home);
   $('vol').oninput=e=>{D.vol=+e.target.value;A.vol();save()};$('vol').onchange=()=>{A.init();A.play('sel')};$('mBody').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{D[b.dataset.k]=!D[b.dataset.k];save();if(b.dataset.k==='hq')Tini.full(D.hq);settings()});$('mRes').onclick=()=>{c.used=[];save();settings()};$('mOk').onclick=closeModal}
@@ -4742,7 +4758,7 @@ function classes(){const c=C();modal('<h2>Sınıf</h2>'+(D.classes.length>1?'<la
   $('cL').value=c.students.join('\n');$('cN').oninput=e=>{c.name=e.target.value.trim()||'Sınıfım';save()};$('cL').oninput=e=>{c.students=[...new Set(e.target.value.split('\n').map(s=>s.trim().slice(0,28)).filter(Boolean))];save()};
   if($('cS'))$('cS').onchange=e=>{D.cur=+e.target.value;save();classes()};$('cA').onclick=()=>{D.classes.push(newClass('Yeni sınıf '+(D.classes.length+1)));D.cur=D.classes.length-1;save();classes()};
   if($('cD'))$('cD').onclick=()=>confirmBox('Sınıfı sil',esc(c.name)+' listesi ve puanları silinir.','Sil',()=>{D.classes.splice(D.cur,1);D.cur=0;save();home()});$('mOk').onclick=closeModal}
-$('bSet').onclick=settings;$('bClass').onclick=classes;$('bBoard').onclick=$('rBoard').onclick=boardShow;$('rCert').onclick=certShow;
+$('bSet').onclick=settings;$('bKonu').onclick=$('wKonu').onclick=konuBox;$('bClass').onclick=classes;$('bBoard').onclick=$('rBoard').onclick=boardShow;$('rCert').onclick=certShow;
 if(D.hq)Tini.full(true);
 addEventListener('pointerdown',()=>{A.init()},{once:true});
 $('go').onclick=()=>{A.init();if(D.game)confirmBox('Yeni yarışmacı','Yarım kalan yarışma ('+esc(D.game.name)+') silinir.','Yeni yarışmacı',()=>{D.game=null;save();who()});else who()};

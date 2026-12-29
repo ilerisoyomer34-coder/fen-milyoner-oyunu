@@ -7,6 +7,7 @@
 **Oyna:** https://ilerisoyomer34-coder.github.io/fen-milyoner-oyunu/6-sinif/
 
 - 7 üniteden 120 soru, 120 ipucu ve her yanlış şık için ayrı açıklama
+- Konu seçimi: yarışma yalnız seçilen konulardan sorar
 - 12 basamak, 4. ve 8. soruda baraj, 30, 45 ve 60 saniyelik geri sayım
 - Yarı yarıya, Telefon, Seyirci ve ikinci barajdan sonra açılan Çift cevap jokeri
 - Sınıf listesi, rastgele yarışmacı seçimi, sıralama ve sertifika
